@@ -2,6 +2,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3.23.8';
 import { sha256Hex } from '../_shared/portalSession.ts';
+import { carteirinhaConfig, confirmarMidia, gerarUploadUrl } from './midia.ts';
 
 const SESSION_TTL_SECONDS = 60 * 60 * 8; // 8 horas
 
@@ -143,6 +144,27 @@ const BodySchema = z.discriminatedUnion('action', [
     tempo_atendimento: z.enum(['muito_rapido', 'adequado', 'demorado']),
     comentario: z.string().max(1000).nullable().optional(),
   }),
+  z.object({
+    action: z.literal('upload_url'),
+    token: z.string().min(1).max(2000),
+    finalidade: z.enum(['dependente', 'peculio', 'indicacao', 'foto', 'assinatura']),
+    nome_arquivo: z.string().min(1).max(200),
+    content_type: z.string().min(3).max(100),
+    tamanho: z.number().int().min(1).max(10 * 1024 * 1024),
+    lote: z.string().regex(/^\d{10,16}$/).optional(),
+    grupo: z.string().regex(/^[a-z0-9_-]{1,24}$/).optional(),
+    alvo_tipo: z.enum(['associado', 'dependente']).optional(),
+    alvo_id: z.string().uuid().optional(),
+  }),
+  z.object({
+    action: z.literal('midia_confirmar'),
+    token: z.string().min(1).max(2000),
+    finalidade: z.enum(['foto', 'assinatura']),
+    alvo_tipo: z.enum(['associado', 'dependente']),
+    alvo_id: z.string().uuid(),
+    path: z.string().min(5).max(300),
+  }),
+  z.object({ action: z.literal('carteirinha_config'), token: z.string().min(1).max(2000) }),
 ]);
 
 const CAMPOS_ASSOCIADO =
@@ -288,6 +310,20 @@ Deno.serve(async (req) => {
     // ---------- SESSÃO OBRIGATÓRIA ----------
     const sessao = await verifySession(body.token);
     if (!sessao) return json({ error: 'Sessão expirada' }, 401);
+
+    // ---------- ARQUIVOS E CARTEIRINHA (camada protegida) ----------
+    if (body.action === 'upload_url') {
+      const r = await gerarUploadUrl(admin, sessao, body.token, body);
+      return json(r.body, r.status);
+    }
+    if (body.action === 'midia_confirmar') {
+      const r = await confirmarMidia(admin, sessao, body.token, body);
+      return json(r.body, r.status);
+    }
+    if (body.action === 'carteirinha_config') {
+      const r = await carteirinhaConfig(admin, sessao, body.token);
+      return json(r.body, r.status);
+    }
 
     if (body.action === 'perfil') {
       const { data: associado } = await admin

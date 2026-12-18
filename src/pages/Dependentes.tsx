@@ -125,18 +125,10 @@ export default function Dependentes() {
     updateDep(idx, { anexos: deps[idx].anexos.filter((_, i) => i !== fileIdx) });
   };
 
-  const uploadAnexos = async (files: File[], depIdx: number): Promise<string[]> => {
+  const uploadAnexos = async (files: File[], depIdx: number, lote: string): Promise<string[]> => {
     const paths: string[] = [];
-    const folder = `solicitacoes/${associado?.matricula || 'anon'}/${Date.now()}/dep-${depIdx + 1}`;
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const safeName = file.name.replace(/[^\w.\-]+/g, '_');
-      const path = `${folder}/${i}-${safeName}`;
-      const { error } = await supabase.storage
-        .from('dependentes-anexos')
-        .upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-      if (error) throw new Error(`Falha ao enviar "${file.name}": ${error.message}`);
-      paths.push(path);
+    for (const file of files) {
+      paths.push(await enviarArquivoPortal('dependente', file, { lote, grupo: `dep-${depIdx + 1}` }));
     }
     return paths;
   };
@@ -153,9 +145,10 @@ export default function Dependentes() {
     }
     setEnviando(true);
     try {
+      const lote = String(Date.now());
       const payloadDeps = await Promise.all(
         deps.map(async (d, i) => {
-          const paths = d.anexos.length > 0 ? await uploadAnexos(d.anexos, i) : [];
+          const paths = d.anexos.length > 0 ? await uploadAnexos(d.anexos, i, lote) : [];
           const { anexos, ...rest } = d;
           return { ...rest, anexos: paths };
         }),

@@ -17,6 +17,8 @@ const NAO_REPETIVEIS = new Set([
   'dependente_solicitar',
   'peculio_solicitar',
   'exportar_dados',
+  'upload_url',
+  'midia_confirmar',
 ]);
 
 const TIMEOUT_PADRAO = 15_000;

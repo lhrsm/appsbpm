@@ -60,16 +60,9 @@ export default function SolicitarPeculio() {
 
   const uploadAnexos = async (files: File[]): Promise<string[]> => {
     const paths: string[] = [];
-    const folder = `peculio/${associado?.matricula || 'anon'}/${Date.now()}`;
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const safeName = file.name.replace(/[^\w.\-]+/g, '_');
-      const path = `${folder}/${i}-${safeName}`;
-      const { error } = await supabase.storage
-        .from('dependentes-anexos')
-        .upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-      if (error) throw new Error(`Falha ao enviar "${file.name}": ${error.message}`);
-      paths.push(path);
+    const lote = String(Date.now());
+    for (const file of files) {
+      paths.push(await enviarArquivoPortal('peculio', file, { lote }));
     }
     return paths;
   };

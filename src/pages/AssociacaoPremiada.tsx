@@ -108,16 +108,10 @@ export default function AssociacaoPremiada() {
   const updateDep = (i: number, patch: Partial<Dep>) =>
     setDependentes((d) => d.map((x, idx) => (idx === i ? { ...x, ...patch } : x)));
 
-  const uploadFiles = async (files: File[], prefix: string): Promise<string[]> => {
+  const uploadFiles = async (files: File[], lote: string, grupo: string): Promise<string[]> => {
     const urls: string[] = [];
     for (const f of files) {
-      const safeName = f.name.replace(/[^\w.\-]+/g, '_');
-      const path = `${prefix}/${Date.now()}_${safeName}`;
-      const { error } = await supabase.storage
-        .from('indicacoes-anexos')
-        .upload(path, f, { contentType: f.type, upsert: false });
-      if (error) throw error;
-      urls.push(path);
+      urls.push(await enviarArquivoPortal('indicacao', f, { lote, grupo }));
     }
     return urls;
   };
@@ -143,12 +137,12 @@ export default function AssociacaoPremiada() {
 
     setEnviando(true);
     try {
-      const folder = `${Date.now()}_${indicado.nome.replace(/[^\w]+/g, '_').slice(0, 30)}`;
-      const anexosIndicado = await uploadFiles(indicadoAnexos, `${folder}/indicado`);
+      const lote = String(Date.now());
+      const anexosIndicado = await uploadFiles(indicadoAnexos, lote, 'indicado');
       const anexosDeps: { nome: string; arquivos: string[] }[] = [];
       if (temDependentes === 'sim') {
         for (let i = 0; i < dependentes.length; i++) {
-          const arquivos = await uploadFiles(dependentes[i].anexos, `${folder}/dep_${i + 1}`);
+          const arquivos = await uploadFiles(dependentes[i].anexos, lote, `dep_${i + 1}`);
           anexosDeps.push({ nome: dependentes[i].nome, arquivos });
         }
       }

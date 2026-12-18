@@ -81,50 +81,9 @@ export default function ProfilePhotoUpload({
     setUploading(true);
 
     try {
-      // Create file path
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${userType}-${userId}.${fileExt}`;
-      const filePath = `${userType}s/${fileName}`;
-
-      // Upload file
-      const { error: uploadError } = await supabase.storage
-        .from('profile-photos')
-        .upload(filePath, file, {
-          upsert: true,
-          contentType: file.type,
-        });
-
-      if (uploadError) throw uploadError;
-
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('profile-photos')
-        .getPublicUrl(filePath);
-
-      // Add cache-busting parameter
+      // Envio pela função protegida do portal: sessão, perfil e conteúdo são conferidos no servidor
+      const publicUrl = await enviarMidiaPortal('foto', file, userType, userId);
       const urlWithCacheBust = `${publicUrl}?t=${Date.now()}`;
-
-      // Persistir foto_url via Edge Function (contorna RLS com autorização por matrícula)
-      if (!associado?.matricula) {
-        throw new Error('Sessão inválida: matrícula do titular não encontrada.');
-      }
-      const cpfParaEnvio =
-        userType === 'dependente'
-          ? dependentes.find((d) => d.id === userId)?.cpf || undefined
-          : associado.cpf;
-      const { data: updData, error: updateError } = await supabase.functions.invoke('update-perfil', {
-        body: {
-          tipo: userType,
-          id: userId,
-          matricula_titular: associado.matricula,
-          cpf: cpfParaEnvio,
-          campos: { foto_url: publicUrl },
-        },
-      });
-
-
-      if (updateError) throw updateError;
-      if (updData?.error) throw new Error(updData.error);
 
       setPhotoUrl(urlWithCacheBust);
       onPhotoUpdated?.(urlWithCacheBust);

@@ -167,26 +167,18 @@ export default function Carteirinha() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from('sistema_config').select('chave,valor');
-      const map = Object.fromEntries((data || []).map((r: any) => [r.chave, r.valor]));
-      const ativo = map.signatario_ativo || 'presidente';
-      const url =
-        map[`signatario_${ativo}_url`] ||
-        (ativo === 'presidente' ? map.assinatura_presidente_url : null) ||
-        null;
-      const nome =
-        map[`signatario_${ativo}_nome`] ||
-        (ativo === 'presidente' ? map.nome_presidente : null) ||
-        null;
-      const cargo =
-        map[`signatario_${ativo}_cargo`] ||
-        (ativo === 'presidente'
-          ? 'Presidente'
-          : ativo === 'vice_presidente'
-          ? 'Vice-Presidente'
-          : ativo === 'superintendente_saude'
-          ? 'Superintendente de Promoção da Saúde'
-          : 'Presidente');
+      // O signatário vem da função protegida do portal; a configuração não é lida direto do banco.
+      let url: string | null = null;
+      let nome: string | null = null;
+      let cargo = 'Presidente';
+      try {
+        const cfg = await portalCall<{ url: string | null; nome: string | null; cargo: string }>('carteirinha_config');
+        url = cfg.url;
+        nome = cfg.nome;
+        cargo = cfg.cargo || cargo;
+      } catch {
+        /* sem sessão do portal: a carteirinha segue sem a assinatura */
+      }
       setPresidenteUrl(url);
       // Rótulo final = "Cargo — Nome" quando ambos existem, senão o que houver
       setPresidenteNome(nome ? `${cargo} — ${nome}` : cargo);

@@ -86,29 +86,7 @@ export default function SignaturePad({
 
   const uploadBlob = async (blob: Blob) => {
     if (!associado?.matricula) throw new Error('Sessão inválida');
-    const path = `assinaturas/${userType}-${userId}.png`;
-    const { error: upErr } = await supabase.storage
-      .from('profile-photos')
-      .upload(path, blob, { upsert: true, contentType: 'image/png' });
-    if (upErr) throw upErr;
-    const { data: { publicUrl } } = supabase.storage.from('profile-photos').getPublicUrl(path);
-
-    const cpfParaEnvio =
-      userType === 'dependente'
-        ? dependentes.find((d) => d.id === userId)?.cpf || undefined
-        : associado.cpf;
-    const { data, error } = await supabase.functions.invoke('update-perfil', {
-      body: {
-        tipo: userType,
-        id: userId,
-        matricula_titular: associado.matricula,
-        cpf: cpfParaEnvio,
-        campos: { assinatura_url: publicUrl },
-      },
-    });
-
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
+    const publicUrl = await enviarMidiaPortal('assinatura', blob, userType, userId);
 
     const busted = `${publicUrl}?t=${Date.now()}`;
     setPreview(busted);
