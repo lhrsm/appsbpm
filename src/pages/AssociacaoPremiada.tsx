@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { supabase } from '@/integrations/supabase/client';
+import { enviarArquivoPortal } from '@/lib/portalUpload';
 import { toast } from 'sonner';
 import { Award, Gift, CheckCircle2, Send, Paperclip, Plus, Trash2, Loader2 } from 'lucide-react';
 

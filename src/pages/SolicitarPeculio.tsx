@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAssociado } from '@/contexts/AssociadoContext';
 import { supabase } from '@/integrations/supabase/client';
+import { enviarArquivoPortal } from '@/lib/portalUpload';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

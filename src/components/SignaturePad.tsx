@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { enviarMidiaPortal } from '@/lib/portalUpload';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Eraser, Save, Upload, Loader2, PenTool, Check } from 'lucide-react';
